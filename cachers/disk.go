@@ -59,7 +59,15 @@ func (dc *DiskCache) Get(ctx context.Context, actionID string) (outputID, diskPa
 		// Protect against malicious non-hex OutputID on disk
 		return "", "", nil
 	}
-	return ie.OutputID, dc.OutputFilename(ie.OutputID), nil
+	// A cache trim can remove the output while leaving the action file.
+	diskPath = dc.OutputFilename(ie.OutputID)
+	if _, err := os.Stat(diskPath); err != nil {
+		if os.IsNotExist(err) {
+			return "", "", nil
+		}
+		return "", "", err
+	}
+	return ie.OutputID, diskPath, nil
 }
 
 func (dc *DiskCache) OutputFilename(outputID string) string {
